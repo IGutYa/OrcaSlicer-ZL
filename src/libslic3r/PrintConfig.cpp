@@ -346,6 +346,8 @@ static t_config_enum_values s_keys_map_InfillPattern {
     { "tpmsd", ipTpmsD },
     { "tpmsfk", ipTpmsFK },
     { "gyroid", ipGyroid },
+    { "dual_helix", ipDualHelix },
+    { "dual_helix_packed", ipDualHelixPacked },
     { "concentric", ipConcentric },
     { "spiralinset", ipSpiralInset },
     { "hilbertcurve", ipHilbertCurve },
@@ -2699,6 +2701,10 @@ void PrintConfigDef::init_fff_params()
     def->enum_keys_map = &ConfigOptionEnum<InfillPattern>::get_enum_values();
     def->enum_values   = def_top_fill_pattern->enum_values;
     def->enum_labels   = def_top_fill_pattern->enum_labels;
+    def->enum_values.push_back("dual_helix");
+    def->enum_labels.push_back(L("Dual Helix (solid)"));
+    def->enum_values.push_back("dual_helix_packed");
+    def->enum_labels.push_back(L("Dual Helix (continuous)"));
     def->set_default_value(new ConfigOptionEnum<InfillPattern>(ipMonotonic));
     
     def = this->add("outer_wall_line_width", coFloatOrPercent);
@@ -3853,6 +3859,7 @@ void PrintConfigDef::init_fff_params()
     def->enum_values.push_back("tpmsd");
     def->enum_values.push_back("tpmsfk");
     def->enum_values.push_back("gyroid");
+    def->enum_values.push_back("dual_helix");
     def->enum_values.push_back("concentric");
     def->enum_values.push_back("hilbertcurve");
     def->enum_values.push_back("archimedeanchords");
@@ -3879,11 +3886,101 @@ void PrintConfigDef::init_fff_params()
     def->enum_labels.push_back(L("TPMS-D"));
     def->enum_labels.push_back(L("TPMS-FK"));
     def->enum_labels.push_back(L("Gyroid"));
+    def->enum_labels.push_back(L("Dual Helix (experimental)"));
     def->enum_labels.push_back(L("Concentric"));
     def->enum_labels.push_back(L("Hilbert Curve"));
     def->enum_labels.push_back(L("Archimedean Chords"));
     def->enum_labels.push_back(L("Octagram Spiral"));
     def->set_default_value(new ConfigOptionEnum<InfillPattern>(ipCrossHatch));
+
+    def = this->add("dual_helix_blades", coInt);
+    def->label = L("Splines per hand");
+    def->tooltip = L("0 automatically selects an odd count to approximate sparse infill density; manual values are rounded to odd 3-127. High counts use the unioned-mask router to avoid printing overlapping full-width blades and may take longer to slice. Continuous solid infill retains the selected count and attempts to stitch all contours into one extrusion path. Lower counts usually provide more complete coverage.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 0;
+    def->max = 127;
+    def->set_default_value(new ConfigOptionInt(0));
+
+    def = this->add("dual_helix_angle", coFloat);
+    def->label = L("Dual Helix generating angle");
+    def->tooltip = L("Angle of the inclined generatrix; when Inclined is off, root-to-tip angular sweep.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 10;
+    def->max = 80;
+    def->sidetext = u8"°";
+    def->set_default_value(new ConfigOptionFloat(45));
+
+    def = this->add("dual_helix_pitch_ratio", coFloat);
+    def->label = L("Pitch / reference radius");
+    def->tooltip = L("Axial distance per full turn divided by the reference radius.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 0.4;
+    def->max = 8;
+    def->set_default_value(new ConfigOptionFloat(1.618));
+
+    def = this->add("dual_helix_spine_ratio", coPercent);
+    def->label = L("Spine radius ratio");
+    def->tooltip = L("Core radius relative to the reference radius, bounded by object width.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 1;
+    def->max = 40;
+    def->sidetext = "%";
+    def->set_default_value(new ConfigOptionPercent(10));
+
+    def = this->add("dual_helix_thickness", coFloat);
+    def->label = L("Blade normal thickness");
+    def->tooltip = L("Normal blade thickness in mm. 0 is automatic; a positive value overrides density fitting. Thick blades receive multiple extrusion passes.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 0;
+    def->max = 50;
+    def->sidetext = L("mm");
+    def->set_default_value(new ConfigOptionFloat(0));
+
+    def = this->add("dual_helix_phase", coFloat);
+    def->label = L("Relative phase");
+    def->tooltip = L("Angular phase offset between the opposing families in degrees.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 0;
+    def->max = 360;
+    def->sidetext = u8"°";
+    def->set_default_value(new ConfigOptionFloat(0));
+
+    def = this->add("dual_helix_diameter", coFloat);
+    def->label = L("Reference diameter");
+    def->tooltip = L("0 automatically uses the object bounding diameter. An override sets pitch and spine scale.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->min = 0;
+    def->max = 5000;
+    def->sidetext = L("mm");
+    def->set_default_value(new ConfigOptionFloat(0));
+
+    def = this->add("dual_helix_inclined", coBool);
+    def->label = L("Inclined generating line");
+    def->tooltip = L("Use the inclined generatrix rather than fixed root-to-tip angular sweep.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionBool(true));
+
+    def = this->add("dual_helix_fit_density", coBool);
+    def->label = L("Fit residual density");
+    def->tooltip = L("Refine automatic blade thickness after selecting the discrete spline count, without thinning below one nominal bead. Single-bead routes prioritize bonding; the actual density may exceed the requested percentage. Explicit thickness takes priority for thick blades.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionBool(true));
+
+    def = this->add("dual_helix_stitching", coBool);
+    def->label = L("Blade stitching");
+    def->tooltip = L("Fill thick Dual Helix blades with connected alternating zigzag between their boundaries. Thin blades retain the continuous route. Disabled uses the original concentric blade fill. Stitching may require extra travel moves.");
+    def->category = L("Strength");
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionBool(false));
 
     def = this->add("sparse_infill_smooth_factor", coPercent);
     def->label = L("Sparse infill smooth factor");

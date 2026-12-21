@@ -133,6 +133,8 @@ enum InfillPattern : int {
     ipCrossHatch, ipTpmsD, ipTpmsFK, ipGyroid,
     ipConcentric, ipSpiralInset, ipHilbertCurve, ipArchimedeanChords, ipOctagramSpiral,
     ipSupportBase, ipConcentricInternal,
+    ipDualHelix,
+    ipDualHelixPacked,
     ipCount,
 };
 
@@ -161,6 +163,8 @@ inline bool is_separable_infill_pattern(InfillPattern pattern)
     case ipTpmsD:
     case ipTpmsFK:
     case ipGyroid:
+    case ipDualHelix:
+    case ipDualHelixPacked:
     case ipHilbertCurve:
     case ipArchimedeanChords:
     case ipOctagramSpiral:
@@ -1535,6 +1539,16 @@ PRINT_CONFIG_CLASS_DEFINE(
     ((ConfigOptionPercent,              adaptive_infill_interior_density))
     ((ConfigOptionEnum<AdaptiveInfillGradient>, adaptive_infill_gradient))
     ((ConfigOptionBool,                 gyroid_optimized))
+    ((ConfigOptionInt,                  dual_helix_blades))
+    ((ConfigOptionFloat,                dual_helix_angle))
+    ((ConfigOptionFloat,                dual_helix_pitch_ratio))
+    ((ConfigOptionPercent,              dual_helix_spine_ratio))
+    ((ConfigOptionFloat,                dual_helix_thickness))
+    ((ConfigOptionFloat,                dual_helix_phase))
+    ((ConfigOptionFloat,                dual_helix_diameter))
+    ((ConfigOptionBool,                 dual_helix_inclined))
+    ((ConfigOptionBool,                 dual_helix_fit_density))
+    ((ConfigOptionBool,                 dual_helix_stitching))
     // Ironing options
     ((ConfigOptionEnum<IroningType>, ironing_type))
     ((ConfigOptionEnum<InfillPattern>, ironing_pattern))

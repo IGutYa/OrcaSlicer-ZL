@@ -314,6 +314,9 @@ struct SurfaceFillParams
 
     // For Gyroid: when true, use the parameterized "optimized" wave.
     bool gyroid_optimized = false;
+    int dh_blades=0;
+    double dh_angle=45.,dh_pitch=1.618,dh_spine=10.,dh_thickness=0.,dh_phase=0.,dh_diameter=0.;
+    bool dh_inclined=true,dh_fit=true,dh_stitch=false;
 
     // For TPMS: grade the density from the surface to the interior of the object.
     AdaptiveInfillMode     adaptive_infill_mode          = AdaptiveInfillMode::Disabled;
@@ -363,6 +366,17 @@ struct SurfaceFillParams
 		RETURN_COMPARE_NON_EQUAL(skin_infill_depth);
         RETURN_COMPARE_NON_EQUAL(infill_overhang_angle);
 		RETURN_COMPARE_NON_EQUAL(gyroid_optimized);
+        RETURN_COMPARE_NON_EQUAL(dh_blades);
+        RETURN_COMPARE_NON_EQUAL(dh_angle);
+        RETURN_COMPARE_NON_EQUAL(dh_pitch);
+        RETURN_COMPARE_NON_EQUAL(dh_spine);
+        RETURN_COMPARE_NON_EQUAL(dh_thickness);
+        RETURN_COMPARE_NON_EQUAL(dh_phase);
+        RETURN_COMPARE_NON_EQUAL(dh_diameter);
+        RETURN_COMPARE_NON_EQUAL(dh_inclined);
+        RETURN_COMPARE_NON_EQUAL(dh_fit);
+        RETURN_COMPARE_NON_EQUAL(dh_stitch);
+
 		RETURN_COMPARE_NON_EQUAL(adaptive_infill_mode);
 		RETURN_COMPARE_NON_EQUAL(adaptive_infill_interior_density);
 		RETURN_COMPARE_NON_EQUAL(adaptive_infill_gradient);
@@ -400,6 +414,17 @@ struct SurfaceFillParams
                 this->center_of_surface_pattern == rhs.center_of_surface_pattern &&
                 this->separated_infills       == rhs.separated_infills &&
                 this->gyroid_optimized        == rhs.gyroid_optimized        &&
+                this->dh_blades == rhs.dh_blades &&
+                this->dh_angle == rhs.dh_angle &&
+                this->dh_pitch == rhs.dh_pitch &&
+                this->dh_spine == rhs.dh_spine &&
+                this->dh_thickness == rhs.dh_thickness &&
+                this->dh_phase == rhs.dh_phase &&
+                this->dh_diameter == rhs.dh_diameter &&
+                this->dh_inclined == rhs.dh_inclined &&
+                this->dh_fit == rhs.dh_fit &&
+                this->dh_stitch == rhs.dh_stitch &&
+
                 this->adaptive_infill_mode           == rhs.adaptive_infill_mode           &&
                 this->adaptive_infill_interior_density   == rhs.adaptive_infill_interior_density   &&
                 this->adaptive_infill_gradient  == rhs.adaptive_infill_gradient  &&
@@ -1031,6 +1056,17 @@ std::vector<SurfaceFill> group_fills(const Layer &layer, LockRegionParam &lock_p
                 params.adaptive_infill_interior_density  = adaptive_infill_mode ? std::max(1.f, float(region_config.adaptive_infill_interior_density)) : 0.f;
                 params.adaptive_infill_gradient = adaptive_infill_mode ? region_config.adaptive_infill_gradient.value : AdaptiveInfillGradient::Linear;
 
+                params.dh_blades = region_config.dual_helix_blades.value;
+                params.dh_angle = region_config.dual_helix_angle.value;
+                params.dh_pitch = region_config.dual_helix_pitch_ratio.value;
+                params.dh_spine = region_config.dual_helix_spine_ratio.value;
+                params.dh_thickness = region_config.dual_helix_thickness.value;
+                params.dh_phase = region_config.dual_helix_phase.value;
+                params.dh_diameter = region_config.dual_helix_diameter.value;
+                params.dh_inclined = region_config.dual_helix_inclined.value;
+                params.dh_fit = region_config.dual_helix_fit_density.value;
+                params.dh_stitch = (params.pattern == ipDualHelix) && region_config.dual_helix_stitching.value;
+
                 // Pass through gyroid_optimized only when the effective pattern is Gyroid,
                 // so non-Gyroid fills do not differ in SurfaceFillParams by an irrelevant flag
                 // (which would unnecessarily split fill batching). Adaptive density replaces it.
@@ -1603,6 +1639,8 @@ Polylines Layer::generate_sparse_infill_polylines_for_anchoring(const FillAdapti
         case ipLateralHoneycomb:
         case ip3DHoneycomb:
         case ipGyroid:
+        case ipDualHelix:
+        case ipDualHelixPacked:
         case ipTpmsD:
         case ipTpmsFK:
         case ipHilbertCurve:
@@ -1673,6 +1711,9 @@ Polylines Layer::generate_sparse_infill_polylines_for_anchoring(const FillAdapti
         // Without the sparse extrusion role, the filler uses each surface's bounds
         // instead of the object's bounds, so bridge anchors shift away from printed infill.
         params.extrusion_role            = surface_fill.params.extrusion_role;
+        params.config = &layerm.region().config();
+        params.flow = surface_fill.params.flow;
+        params.pattern = surface_fill.params.pattern;
 
         for (ExPolygon &expoly : surface_fill.expolygons) {
             // Orca: Match the per-body box and octree of make_fills() before generating physical anchors.

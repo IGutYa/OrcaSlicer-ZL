@@ -3213,6 +3213,16 @@ void TabPrint::build()
         optgroup->append_single_option_line("adaptive_infill_interior_density", "strength_settings_patterns#interior-density");
         optgroup->append_single_option_line("adaptive_infill_gradient", "strength_settings_patterns#adaptive-gradient");
         optgroup->append_single_option_line("gyroid_optimized", "strength_settings_patterns#gyroid-optimized");
+        optgroup->append_single_option_line("dual_helix_blades");
+        optgroup->append_single_option_line("dual_helix_angle");
+        optgroup->append_single_option_line("dual_helix_pitch_ratio");
+        optgroup->append_single_option_line("dual_helix_spine_ratio");
+        optgroup->append_single_option_line("dual_helix_thickness");
+        optgroup->append_single_option_line("dual_helix_stitching");
+        optgroup->append_single_option_line("dual_helix_phase");
+        optgroup->append_single_option_line("dual_helix_diameter");
+        optgroup->append_single_option_line("dual_helix_inclined");
+        optgroup->append_single_option_line("dual_helix_fit_density");
         optgroup->append_single_option_line("sparse_infill_smooth_factor", "strength_settings_infill#sparse-infill-smooth-factor");
         optgroup->append_single_option_line("infill_direction", "strength_settings_infill#direction");
         optgroup->append_single_option_line("sparse_infill_rotate_template", "strength_settings_infill_rotation_template_metalanguage");

@@ -835,7 +835,12 @@ void ConfigManipulation::toggle_print_fff_options(DynamicPrintConfig *config, in
     toggle_line("infill_anchor", have_infill_anchor, -1, infill_anchor_reason);
     toggle_line("infill_anchor_max", have_infill_anchor, -1, infill_anchor_reason);
 
-    bool have_combined_infill = config->opt_bool("infill_combination") && have_infill;
+    const auto solid_pattern = config->opt_enum<InfillPattern>("internal_solid_infill_pattern");
+    const bool dual_helix_active = (have_infill && pattern == ipDualHelix) ||
+        solid_pattern == ipDualHelix || solid_pattern == ipDualHelixPacked;
+    if (dual_helix_active)
+        toggle_line("infill_combination", false, -1, _L("Dual Helix requires infill on each layer."));
+    bool have_combined_infill = config->opt_bool("infill_combination") && have_infill && !dual_helix_active;
     toggle_line("infill_combination_max_layer_height", have_combined_infill, -1, _L("Enable infill combination and use nonzero sparse infill density to show this setting."));
 
     // Infill patterns that support multiline infill.
@@ -854,6 +859,17 @@ void ConfigManipulation::toggle_print_fff_options(DynamicPrintConfig *config, in
     // gyroid_optimized only applies when the sparse infill pattern is gyroid without adaptive density;
     // hide the whole line otherwise.
     toggle_line("gyroid_optimized", have_infill && pattern == ipGyroid && !have_adaptive_infill, -1, _L("Select Gyroid infill with nonzero sparse infill density and disable adaptive density to use this setting."));
+
+    toggle_line("dual_helix_blades", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_angle", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_pitch_ratio", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_spine_ratio", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_thickness", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_stitching", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_phase", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_diameter", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_inclined", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
+    toggle_line("dual_helix_fit_density", dual_helix_active, -1, _L("Select Dual Helix to use this setting."));
 
     // If there is infill, enable/disable fill_multiline according to whether the pattern supports multiline infill.
     if (have_infill) {

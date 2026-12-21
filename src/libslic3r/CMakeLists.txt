@@ -173,6 +173,9 @@ set(lisbslic3r_sources
     Fill/FillCrossHatch.hpp
     Fill/FillGyroid.cpp
     Fill/FillGyroid.hpp
+    Fill/FillDualHelix.cpp
+    Fill/FillDualHelix.hpp
+    Fill/DualHelixGeometry.hpp
     Fill/FillHoneycomb.cpp
     Fill/FillHoneycomb.hpp
     Fill/Fill.hpp

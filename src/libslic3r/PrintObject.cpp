@@ -1708,6 +1708,16 @@ bool PrintObject::invalidate_state_by_config_options(
             || opt_key == "sparse_infill_flow_ratio") {
             steps.emplace_back(posInfill);
         } else if (opt_key == "sparse_infill_pattern"
+                   || opt_key == "dual_helix_blades"
+                   || opt_key == "dual_helix_angle"
+                   || opt_key == "dual_helix_pitch_ratio"
+                   || opt_key == "dual_helix_spine_ratio"
+                   || opt_key == "dual_helix_thickness"
+                   || opt_key == "dual_helix_phase"
+                   || opt_key == "dual_helix_diameter"
+                   || opt_key == "dual_helix_inclined"
+                   || opt_key == "dual_helix_fit_density"
+                   || opt_key == "dual_helix_stitching"
                    || opt_key == "adaptive_infill_mode"
                    || opt_key == "adaptive_infill_interior_density"
                    || opt_key == "adaptive_infill_gradient"
@@ -4979,7 +4989,10 @@ void PrintObject::combine_infill()
     for (size_t region_id = 0; region_id < this->num_printing_regions(); ++ region_id) {
         const PrintRegion &region = this->printing_region(region_id);
         //BBS
-        const bool enable_combine_infill = region.config().infill_combination.value;
+        const bool enable_combine_infill = region.config().infill_combination.value &&
+            region.config().sparse_infill_pattern != ipDualHelix &&
+            region.config().internal_solid_infill_pattern != ipDualHelix &&
+            region.config().internal_solid_infill_pattern != ipDualHelixPacked;
         if (enable_combine_infill == false || region.config().sparse_infill_density == 0.)
             continue;
 
